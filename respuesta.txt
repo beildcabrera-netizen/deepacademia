@@ -1,151 +1,544 @@
-# 📋 INFORME FINAL DE VALIDACION — Academia de Natacion + POS
+# INFORME DE AUDITORIA FUNCIONAL COMPLETA
 
-**Fecha:** 2026-07-26 | **Branch:** `001-academy-pos-platform`
+## Academia de Natacion + Tienda POS — Plataforma Unificada
 
----
-
-## 1. Lineas de Codigo
-
-| Capa | Lineas | % |
-|------|--------|---|
-| Backend PHP (app/) | 9,518 | 49.9% |
-| Frontend TS/TSX (resources/js/) | 7,606 | 39.8% |
-| Database migrations/seeders | 1,073 | 5.6% |
-| Config (config/) | 694 | 3.6% |
-| Routes | 196 | 1.0% |
-| **TOTAL** | **19,087** | **100%** |
+**Fecha:** 2026-07-26 | **Auditor:** Senior Software Architect + QA Engineer + Functional Auditor
+**Branch:** main | **Repo:** github.com/beildcabrera-netizen/academia-laravel
 
 ---
 
-## 2. Endpoints Implementados vs Contrato
+## FASE 1 — ARQUITECTURA DEL PROYECTO
 
-| Metrico | Cantidad |
-|---------|----------|
-| Endpoints definidos en routes/api.php | **148** |
-| Controladores referenciados | **27** |
-| Controllers que existen | **27/27 (100%)** |
-| Metodos que existen | **100%** |
-| Endpoints huerfanos | **0** |
+### Stack Tecnologico
+- Backend: Laravel 11 + PHP 8.3 + MariaDB 10.11 + Octane/RoadRunner
+- Frontend: React 18 + TypeScript + Zustand + Axios + TailwindCSS
+- Auth: Sanctum (cookie-based stateful)
+- PDF: DomPDF
+- Build: Vite 5
 
-Todos los 148 endpoints apuntan a controladores y metodos reales. No hay rutas rotas.
+### Estructura de Directorios
+- app/Academy/ — Modelos, Servicios, Policies del modulo academia
+- app/Store/ — Modelos, Servicios, Policies del modulo tienda
+- app/Shared/ — Modelos, Servicios, Policies compartidos
+- app/Http/Controllers/Api/ — 29 controllers (14 root + 11 academy + 4 store)
+- resources/js/ — 22 paginas, 9 stores, 12 componentes UI
+- database/migrations/ — 32 migraciones (30 base + expenses + payroll snapshot)
+- database/seeders/ — 6 seeders (Role, Admin, Plan, Category, Demo, Database)
 
----
+### Base de Datos (32 tablas)
+| Tabla | Registros esperados |
+|-------|-------------------|
+| people | Persona unica (estudiante, empleado, o usuario) |
+| users | Cuentas de acceso con roles |
+| employees | Empleados con datos laborales |
+| cards | Tarjetas con barcode para escaneo |
+| cash_sessions | Sesiones de caja (apertura/cierre) |
+| cash_movements | Movimientos de caja (retiros, gastos, ajustes) |
+| staff_attendance | Asistencia de empleados |
+| student_attendance | Asistencia de estudiantes |
+| teacher_schedules | Bloques de horario de profesores |
+| reminder_messages | Plantillas de mensajes WhatsApp |
+| settings | Configuracion del sistema |
+| students | Estudiantes registrados |
+| academic_plans | Planes de matricula |
+| academic_groups | Grupos/clases |
+| academic_enrollments | Inscripciones de estudiantes a grupos |
+| academic_freezes | Congelaciones de inscripciones |
+| academic_promotions | Promociones y descuentos |
+| academic_payments | Pagos de matricula |
+| credit_adjustments | Ajustes de credito |
+| store_categories | Categorias de productos |
+| store_products | Productos de la tienda |
+| store_product_variants | Variantes de productos |
+| store_sales | Ventas de la tienda |
+| store_sale_items | Items de cada venta |
+| store_suppliers | Proveedores |
+| store_purchase_orders | Ordenes de compra |
+| store_inventory_movement | Movimientos de inventario |
+| payroll_record | Registros de nomina |
+| backup_log | Historial de backups |
+| expenses | Gastos del sistema |
 
-## 3. Paginas Implementadas vs Planificada
+### Entidades y Relaciones Principales
+- Person (1) -> (1) User, (1) Employee, (1) Student, (N) Cards
+- Employee (N) -> (1) Person, (1) User, (N) StaffAttendance, (N) TeacherSchedule, (N) PayrollRecord
+- Student (N) -> (1) Person, (N) AcademicEnrollment, (N) AcademicPayment, (N) CreditAdjustment, (N) StudentAttendance
+- AcademicGroup (N) -> (1) Employee (professor), (N) AcademicEnrollment, (N) TeacherSchedule
+- AcademicEnrollment (N) -> (1) Student, (1) AcademicGroup, (1) AcademicPlan, (N) AcademicFreeze
+- CashSession (N) -> (1) User, (N) CashMovement, (N) AcademicPayment, (N) StoreSale
+- StoreProduct (N) -> (1) StoreCategory, (N) StoreProductVariant, (N) StoreSaleItem, (N) StoreInventoryMovement
+- StoreSale (N) -> (1) CashSession, (N) StoreSaleItem
 
-| Ruta | Componente | Store/API | UI Components | Estado |
-|------|-----------|-----------|---------------|--------|
-| `/` (dashboard) | DashboardPage | dashboardApi, useToast, Spinner | Card, Spinner | OK |
-| `/cash` | CashSessionPage | useCashStore | HTML basico | WARN |
-| `/students` | StudentsPage | studentsApi, cardsApi | Button, Spinner | OK |
-| `/enrollment` | EnrollmentWizardPage | fetch() directo | HTML basico | WARN |
-| `/products` | ProductsPage | fetch() directo | HTML basico | WARN |
-| `/attendance` | AttendancePage | staffAttendanceApi, employeesApi | Card, Button, Input, Select, Table, Modal, Spinner, Pagination | OK |
-| `/groups` | GroupsPage | groupsApi, employeesApi | Card, Button, Input, Table, Modal, Spinner, Pagination | OK |
-| `/payments` | PaymentsPage | usePaymentsStore, promotionsApi | Card, Button, Input, Select, Table, Modal, Spinner, Pagination | OK |
-| `/pos` | PosTerminalPage | usePosStore, useProductsStore, useCashStore, salesApi | Card, Button, Input | OK |
-| `/inventory` | InventoryPage | inventoryApi, productsApi | Card, Button, Input, Table, Modal, Spinner, Pagination | OK |
-| `/suppliers` | SuppliersPage | suppliersApi | Card, Button, Input, Table, Modal, Spinner, Pagination | OK |
-| `/reports` | ReportsPage | reportsApi | Card, Button, Input, Table, Spinner | OK |
-| `/employees` | EmployeesPage | employeesApi | Card, Button, Input, Select, Table, Modal, Spinner, Pagination | OK |
-| `/employee-detail` | EmployeeDetailPage | employeesApi, payrollApi, schedulesApi | Card, Button, Table, Spinner | OK |
-| `/promotions` | PromotionsPage | promotionsApi | Card, Button, Input, Select, Table, Modal, Spinner, Pagination | OK |
-| `/payroll` | PayrollPage | payrollApi, employeesApi | Card, Button, Input, Select, Table, Modal, Spinner, Pagination | OK |
-| `/schedules` | SchedulesPage | schedulesApi, employeesApi | Card, Button, Input, Select, Modal, Spinner | OK |
-| `/backup` | BackupPage | backupApi | Card, Button, Table, Spinner, Pagination, Modal | OK |
-| `/settings` | SettingsPage | settingsApi | Card, Button, Input, Select, Spinner, Modal | OK |
+### Roles del Sistema
+| Rol | Permisos esperados |
+|-----|-------------------|
+| admin | Acceso total a todos los modulos |
+| receptionist | Caja, estudiantes, inscripciones, pagos, tienda |
+| professor_with_access | Dashboard, asistencia, grupos asignados |
+| attendance_only | Solo escaneo de asistencia |
 
-**Resumen:** 19/19 paginas existen. 16/19 usan api.ts+stores correctamente. 3 con HTML basico (CashSessionPage, EnrollmentWizardPage, ProductsPage).
-
----
-
-## 4. Servicios Backend
-
-| Directorio | Archivos | Metodos Publicos | Implementados | Stubs |
-|------------|----------|------------------|---------------|-------|
-| Shared/Services | 14 | 74 | 74 | 0 |
-| Academy/Services | 12 | 70 | 70 | 0 |
-| Store/Services | 4 | 27 | 27 | 0 |
-| **Total** | **30** | **171** | **171 (100%)** | **0** |
-
-Todos los metodos tienen implementacion real con logica de negocio, validaciones y manejo de errores.
-
----
-
-## 5. Escenarios de Quickstart (V1-V17)
-
-| # | Escenario | Backend | Frontend | DB | Estado |
-|---|-----------|---------|----------|-----|--------|
-| V1 | Lifecycle de Caja | CashService::openSession/closeSession | CashSessionPage | cash_sessions | PASS |
-| V2 | Wizard de Matricula | EnrollmentWizardService::complete | EnrollmentWizardPage | academic_enrollments | PASS |
-| V3 | Asistencia por Barcode | AttendanceScanController::scan + StaffAttendanceService | useBarcodeListener (global) | student/staff_attendance | PASS |
-| V4 | CRUD Productos + Inventario | ProductService + InventoryService + PurchaseOrderService::receive | ProductsPage | store_products, variants, movements | PASS |
-| V5 | Autorizacion de Descuento | PosTerminalPage lee threshold de settings, muestra campo auth | PosTerminalPage (umbral + auth input) | store_sales.discount_authorized_by | PASS |
-| V6 | Mensajes WhatsApp | DashboardService::getWhatsAppUrl + DashboardController::whatsappUrl | DashboardPage (birthday/expiration widgets + WhatsApp buttons) | people.whatsapp_phone | PASS |
-| V7 | Backup Export/Import | BackupService::export/import (mysqldump+ZipArchive) | BackupPage (export/import/restore) | backup_log | PASS |
-| V8 | Payroll con Snapshot | PayrollService::generate (4 snapshot fields) | PayrollPage | payroll_record (4 snapshots) | PASS |
-| V9 | Settings - Umbral Descuento | SettingController::update | SettingsPage | settings (global_discount_threshold) | PASS |
-| V10 | Empleado sin Horario | StaffAttendanceService::checkIn (no schedule validation) | AttendancePage | staff_attendance | PASS |
-| V11 | CRUD Empleados + Desactivar | EmployeeController + EmployeeService | EmployeesPage (CRUD + deactivate toggle + perms) | employees.is_active | PASS |
-| V12 | Horarios de Profesor + Bloques | ScheduleService (overlap validation) + SchedulesPage | SchedulesPage (CRUD blocks + continuous shifts) | teacher_schedules | PASS |
-| V13 | Asistencia con Pausa | StaffAttendanceService::pause/resume + ScheduleService | AttendancePage | staff_attendance (pause_started_at) | PASS |
-| V14 | Registro de Gastos | ExpenseController + ExpenseService | ExpensesApi en api.ts (CRUD+summary) | expenses (new migration) | PASS |
-| V15 | Payroll Sugerido + Snapshot | PayrollService::calculateSuggested (4 snapshot fields) | PayrollPage | payroll_record | PASS |
-| V16 | Reimpresion de Tarjeta | CardService::reprint (same barcode) | StudentsPage ("Reimprimir Tarjeta" button) | cards | PASS |
-| V17 | Checkout Masivo | StaffAttendanceService::massCheckout | AttendancePage ("Salida Masiva" button) | staff_attendance | PASS |
-
-**Resultado: 17/17 PASS**
+### Reglas de Negocio (R1-R18)
+R1: Una sesion de caja por turno. R2: Sin referencias cruzadas Academy-Store. R3: Sin logica compartida. R4: Dashboard solo lectura. R5: Acceso por roles. R6: Asistencia solo entrada + cierre masivo. R7: Seniority visible sin auto-descuento. R8: Prioridad employee > student en scan. R9: Promociones manuales configurables. R10: Barcode = CI con fallback ACAD-. R11: 4 roles fijos + permisos granulares. R12: Recepcionista no crea empleados fijos. R13: Horarios variables por bloque. R14: Politicas de asistencia fijas. R15: Tipo de pago por empleado. R16: Congelacion con retroactividad + justificacion. R17: Ajustes de credito solo admin. R18: BarcodeListener desde cualquier pantalla.
 
 ---
 
-## 6. Reglas de Negocio (R1-R18)
+## FASE 2 — ANALISIS DE SEEDERS
 
-| Regla | Descripcion | Estado | Evidencia |
-|-------|-------------|--------|-----------|
-| **R1** | Sin acceso cruzado entre modulos | PASS | Zero `use App\Store\` en Academy Services, zero `use App\Academy\` en Store Services |
-| **R2** | Operaciones de dinero/stock en DB::transaction | PASS | 25+ transacciones en todos los servicios de dinero/stock |
-| **R3** | Sin referencias CDN | PASS | Zero URLs externas en resources/js/ |
-| **R4** | 4 roles fijos | PASS | RoleSeeder: admin, receptionist, professor_with_access, attendance_only |
-| **R5** | Cache file (no APCu) | PASS | config/cache.php default='file', .env.example CACHE_DRIVER=file |
-| **R6** | Cola de sincronizacion offline | PASS | offlineQueue.ts: enqueueSale/syncPendingSales con localStorage |
-| **R7** | ON DELETE RESTRICT | PASS | 48 FK: 38 RESTRICT, 10 SET NULL (solo columnas nullable) |
-| **R8** | WhatsApp QR | PASS | DashboardService::getWhatsAppUrl genera wa.me URLs con templates |
-| **R9** | Snapshot en payroll | PASS | PayrollService captura hourly_rate, fixed_salary, salary_type, attendance_policy |
-| **R10** | Sin llamadas API cruzadas frontend | PASS | Store pages no importan Academy APIs y viceversa |
-| **R11** | Barcode desde cualquier pantalla | PASS | useBarcodeListener hook global en document keydown |
-| **R12** | Reimpresion con mismo barcode | PASS | CardService::reprint retorna card existente con mismo barcode |
-| **R13** | Validacion superposicion horarios | PASS | ScheduleService::validateOverlap (3 casos de superposicion) |
-| **R14** | Gap <= 30min turno continuo | PASS | ScheduleService linea 216: $gapMinutes <= 30 |
-| **R15** | Autorizacion de descuento | PASS | PosTerminalPage lee umbral de settings, muestra campo auth |
-| **R16** | Categorizacion de gastos | PASS | ExpenseController + ExpenseService + expenses migration |
-| **R17** | Backup con mysqldump | PASS | BackupService ejecuta mysqldump --single-transaction, zip con ZipArchive |
-| **R18** | Expiracion de sesion 8h | PASS | SessionExpiry.php maxLifetime=28800, registrado en bootstrap/app.php |
+### Seeders Existentes
+| Seeder | Crea | Calidad |
+|--------|-------|---------|
+| RoleSeeder | 4 roles (admin, receptionist, professor_with_access, attendance_only) | Correcto, usa DB::table |
+| AdminSeeder | 1 admin: admin@academia.local / password | Correcto |
+| PlanSeeder | 7 planes (Mensual, Trimestral, Semestral, Intensivo, Verano, Privado, Terapeutico) | type enum inconsistente con spec |
+| CategorySeeder | 4 categorias (Accesorios, Nutricion, Equipamiento, Ropa) | Correcto |
+| DemoSeeder | 3 profesores, 1 recepcionista, 10 estudiantes, 3 grupos, 10 inscripciones, 5 productos, 2 proveedores, 1 PO, 1 sesion caja, asistencia 7 dias, 6 pagos, 6 settings | Comprehensive pero incompleto |
+| DatabaseSeeder | Orquestador que llama los 5 anteriores | Correcto |
 
-**Resultado: 18/18 PASS**
+### Cobertura del DemoSeeder
+- Profesores: 3 (1 con acceso login, 2 sin)
+- Estudiantes: 10 (5 con tutor, 5 sin)
+- Grupos: 3 (Kids 12cap, Adultos 15cap, Competencia 8cap)
+- Inscripciones: 10 (4+4+2 distribuidas)
+- Tarjetas: 10 con barcodes secuenciales
+- Productos: 5 en 3 categorias
+- Proveedores: 2
+- PO: 1 completada con 3 movimientos
+- Caja: 1 sesion abierta con 3 movimientos
+- Asistencia staff: ~7 dias para 4 empleados
+- Asistencia estudiantes: ~7 dias, 4-7 por dia
+- Pagos: 6 (primeros 6 estudiantes)
+- Settings: 6 configuraciones
 
----
-
-## 7. Problemas Menores Encontrados
-
-| # | Problema | Severidad | Ubicacion |
-|---|---------|-----------|-----------|
-| 1 | CardService.php tiene namespace `App\Academy\Services` en vez de `App\Shared\Services` | Baja | app/Shared/Services/CardService.php:3 |
-| 2 | CashSessionPage usa HTML basico en vez de UI components | Baja | resources/js/pages/CashSessionPage.tsx |
-| 3 | EnrollmentWizardPage usa fetch() directo en vez de api.ts | Baja | resources/js/pages/EnrollmentWizardPage.tsx |
-| 4 | ProductsPage usa fetch() directo en vez de api.ts | Baja | resources/js/pages/ProductsPage.tsx |
-| 5 | No existe stores/employeesStore.ts (EmployeesPage usa employeesApi directamente) | Baja | Funcional pero inconsistente |
-
----
-
-## 8. Proximos Pasos
-
-1. **Corregir namespace de CardService.php** — Cambiar `App\Academy\Services` a `App\Shared\Services`
-2. **Refactorizar 3 paginas legacy** — CashSessionPage, EnrollmentWizardPage, ProductsPage para usar api.ts + UI components
-3. **Crear employeesStore.ts** — Para consistencia con patron de stores
-4. **Composer install + migrate** — Ejecutar en maquina del usuario para validar que todo compila
-5. **Tests de integracion** — Crear tests PHPUnit para los 17 escenarios del quickstart
-6. **Seeders de prueba** — Crear datos para demostrar los escenarios V1-V17
+### Lo que FALTA en Seeders
+- Sin inscripciones congeladas
+- Sin inscripciones expiradas o canceladas
+- Sin estudiantes con multiples inscripciones simultaneas
+- Sin ventas de tienda (solo PO)
+- Sin sesiones de caja cerradas
+- Sin sesiones forzadas a cerrar
+- Sin empleados con rol attendance_only
+- Sin variantes de productos
+- Sin promociones creadas
+- Sin ajustes de credito
+- Sin teacher_schedules
+- Sin reminder_messages/WhatsApp templates
+- Sin backup_log entries
+- Sin empleados con salary_type !== hourly/monthly
 
 ---
 
-**El sistema esta funcionalmente completo con 19,087 lineas de codigo, 148 endpoints, 19 paginas, 171 metodos de servicio, y todas las 18 reglas de negocio cumplidas.**
+## FASE 3 — SIMULACION DE USO
+
+### Escenario: Recepcionista abre el dia
+1. Login con credenciales -> OK si es admin, FALLO si es usuario nuevo (C-002)
+2. Abrir sesion de caja -> OK
+3. Ver dashboard -> BLOCKED si no es admin (C-004)
+4. Registrar estudiante -> Boton "Nuevo Estudiante" no funciona (A-001)
+5. Buscar estudiante -> Sin paginacion, busqueda en cada tecla (A-005)
+
+### Escenario: Inscripcion de nuevo alumno
+1. Abrir wizard -> OK (paso 1-4)
+2. Validar inscripcion -> EnrollmentService usa columnas incorrectas (C-003)
+3. Completar inscripcion -> Probable error SQL
+
+### Escenario: Venta en tienda POS
+1. Buscar producto -> OK
+2. Agregar al carrito -> OK (sin validacion de stock)
+3. Aplicar descuento -> Autorizacion no funciona realmente (A-002)
+4. Procesar venta -> SaleService usa columnas incorrectas (C-003)
+
+### Escenario: Cierre de caja
+1. Cerrar sesion -> OK si los movimientos se registraron
+2. Verificar discrepancia -> OK
+3. Forzar cierre -> Sin verificacion de admin (A-015)
+
+### Escenario: Gestion de empleados
+1. Crear empleado -> Password puede quedar vacio (A-007)
+2. Login del nuevo empleado -> FALLO por hash duplicado (C-002)
+3. Cambiar permisos -> Sin verificacion de admin (C-001)
+
+---
+
+## FASE 4 — AUDITORIA FUNCIONAL
+
+### HALLAZGOS CRITICOS
+
+#### C-001: CERO AUTORIZACION POR ROLES EN RUTAS
+- Modulo: Seguridad / Global
+- Gravedad: CRITICA
+- Descripcion: El middleware 'role' esta registrado en bootstrap/app.php pero NUNCA se aplica en ninguna ruta de api.php. Los 7 archivos de Policy existen pero jamas se invocan.
+- Por que ocurre: Se registro el middleware pero nunca se conecto a las rutas. Las Policies se crearon como preparacion pero no se integraron.
+- Impacto usuario: Cualquier usuario ve y ejecuta funciones que no le corresponden.
+- Impacto negocio: Riesgo de fraude, manipulacion de datos de nomina, eliminacion de registros criticos.
+- Solucion: Aplicar middleware 'role' a cada grupo de rutas segun el rol, e invocar Policies en controllers.
+- Prioridad: P0 - Inmediata antes de produccion.
+
+#### C-002: CONTRASENAS CON HASH DUPLICADO
+- Modulo: Autenticacion
+- Gravedad: CRITICA
+- Descripcion: EmployeeService::create() (linea 88) y ProfileService::changePassword() (linea 59) llaman bcrypt() manualmente antes de pasar el password al modelo. Pero el modelo User tiene el cast 'password' => 'hashed' que aplica Hash::make() automaticamente.
+- Por que ocurre: El cast 'hashed' se agrego despues de escribir los servicios, y no se reviso la interaccion.
+- Impacto usuario: Login fallido para todos los empleados nuevos o que cambiaron contrasena.
+- Impacto negocio: Sistema inutilizable para nuevos usuarios.
+- Solucion: Eliminar bcrypt() de EmployeeService y ProfileService. Dejar que el cast 'hashed' lo haga.
+- Prioridad: P0 - Bug bloqueante.
+
+#### C-003: SERVICIOS REFERENCIAN COLUMNAS QUE NO EXISTEN
+- Modulo: Academy / Store - Servicios
+- Gravedad: CRITICA
+- Descripcion: Multiples servicios usan nombres de columnas que NO existen en las migraciones:
+  - EnrollmentService: academic_group_id (real: group_id), academic_plan_id (real: plan_id), vacancies_available (calculado), current_enrollments (real: enrolled_count)
+  - EnrollmentService::freeze(): student_id, freeze_from, freeze_until, status en AcademicFreeze (real: enrollment_id, start_date, end_date)
+  - PaymentService: academic_group_id, payment_date, final_amount, reference_code, discount_percentage, promotion_reason, approved_by
+  - AttendanceService::scan(): card_number (real: barcode), academic_group_id, scanned_by (real: registered_by)
+  - PlanService::get(): academicGroups() relationship (no existe, tiene enrollments())
+  - PlanService::delete(): academicGroups()->where('status','active') (academic_groups no tiene status, tiene is_active)
+  - GroupService: plan_id, status (no existen, tiene is_active)
+  - ProductService: supplier, sku, barcode, stock_quantity, min_stock_level (real: code, stock, minimum_stock, sin supplier_id)
+  - CreditAdjustmentService: final_amount (no existe en academic_payments)
+  - SaleService: cashier_id, discount_percent (real: registered_by, discount_amount)
+  - InventoryService: stock_quantity, notes, adjusted_by (real: stock, reason, registered_by)
+- Por que ocurre: Los servicios se escribieron basados en el data-model.md spec pero las migraciones reales tuvieron cambios de ultimo momento que no se sincronizaron.
+- Impacto usuario: Errores SQL al realizar inscripciones, pagos, ventas, inventario.
+- Impacto negocio: Funciones core del sistema no operan.
+- Solucion: Reescribir cada servicio alineando con las columnas reales de las migraciones.
+- Prioridad: P0 - Bloqueante.
+
+#### C-004: MIDDLEWARE cash-session.active BLOQUEA TODO
+- Modulo: Infraestructura / Middleware
+- Gravedad: CRITICA
+- Descripcion: El middleware cash-session.active envuelve ~145 rutas incluyendo gestion de empleados, configuracion, reportes, backups, nomina, estudiantes, grupos, planes, horarios. Solo los admin estan exentos.
+- Por que ocurre: Se envolvio todo el grupo de auth:sanctum dentro de cash-session.active por simplicidad.
+- Impacto usuario: Recepcionista bloqueada de modulos no-caja sin sesion abierta.
+- Impacto negocio: Imposible operar sin abrir caja cada vez.
+- Solucion: Dividir en dos middleware groups: cash-session.active solo para rutas de caja/ventas/pagos; el resto solo con auth:sanctum.
+- Prioridad: P0.
+
+#### C-005: SessionExpiry REGISTRADO PERO NUNCA USADO
+- Modulo: Seguridad / Middleware
+- Gravedad: ALTA
+- Descripcion: El middleware session.expiry existe y esta registrado como alias, pero no se adjunta a ningun grupo de middleware. Las sesiones no expiran nunca.
+- Por que ocurre: Se registro en bootstrap/app.php pero no se agrego al group en api.php.
+- Impacto usuario: Sesiones abiertas indefinidamente.
+- Impacto negocio: Riesgo de acceso no autorizado con sesiones abandonadas.
+- Solucion: Agregar 'session.expiry' al grupo auth:sanctum.
+- Prioridad: P1.
+
+### HALLAZGOS DE ALTA GRAVEDAD
+
+#### A-001: BOTONES SIN FUNCIONALIDAD EN FRONTEND
+- Pagina: StudentsPage - Boton "Nuevo Estudiante" tiene onClick={() => {}}. No hace nada.
+- Pagina: ProductsPage - Boton "Nuevo Producto" sin onClick handler.
+- Pagina: SuppliersPage - Editar proveedor llama suppliersApi.create() en vez de update(). Crea duplicado.
+- Impacto: Funcionalidad basica no disponible.
+- Solucion: Implementar modales de creacion y endpoint update para suppliers.
+- Prioridad: P1.
+
+#### A-002: DESCUENTOS EN POS NO FUNCIONAN REALMENTE
+- Modulo: Tienda POS
+- Descripcion: PosTerminalPage muestra campo de autorizacion de descuento cuando se supera el umbral, pero: (1) El valor discountAuth (email) nunca se envia al servidor, (2) discount_authorized_by en el payload se setea desde discountAuthorizedBy state que NUNCA se actualiza, (3) No hay validacion server-side del umbral.
+- Impacto: Descuentos sin autorizacion real, potencial fraude.
+- Solucion: Implementar flujo completo de autorizacion con verificacion server-side.
+- Prioridad: P1.
+
+#### A-003: STORES Y HOOKS MUERTOS (CODIGO NO USADO)
+- authStore.ts: Nunca importado. useAuth hook lo duplica.
+- dashboardStore.ts: Nunca importado. DashboardPage usa estado local.
+- attendanceStore.ts: Nunca importado. AttendancePage hace llamadas directas.
+- useDebounce.ts: Nunca importado.
+- offlineQueue.ts: Nunca importado.
+- DatabaseError.tsx: Nunca importado.
+- ReminderMessage type: Definido pero nunca usado.
+- StudentAttendanceController: Existe pero sin rutas.
+- Impacto: Codigo muerto que dificulta mantenimiento.
+- Solucion: Eliminar o integrar cada store/hook/componente no usado.
+- Prioridad: P2.
+
+#### A-004: DUPLICATE BARCODE LISTENER
+- Modulo: Frontend Global
+- Descripcion: App.tsx registra un listener global de barcode Y cada pagina (AttendancePage, ProductsPage, PosTerminalPage) registra otro listener. Un escaneo dispara multiples procesamientos simultaneos.
+- Impacto: Registros duplicados, datos inconsistentes.
+- Solucion: Usar UN solo listener global con desconexion de listeners de pagina.
+- Prioridad: P1.
+
+#### A-005: PROBLEMAS DE PAGINACION Y BUSQUEDA
+- StudentsPage: Sin paginacion, per_page: 50 hardcodeado, busqueda sin debounce (llama API en cada tecla).
+- ProductsPage: Sin paginacion, busqueda sin debounce.
+- InventoryPage: Sin filtros de busqueda.
+- SchedulesPage: Carga 100 registros sin paginacion.
+- EmployeeDetailPage: Attendance y payroll limitados a 50, sin paginacion.
+- Impacto: Rendimiento pobre con muchos registros, experiencia de usuario deficiente.
+- Solucion: Agregar Pagination component, debounce en busquedas.
+- Prioridad: P1.
+
+#### A-006: INVENTARIO - ALERTA STOCK BAJO NUNCA SE MUESTRA
+- Modulo: Inventario
+- Descripcion: InventoryPage declara lowStock como useState([]) pero el setter _setLowStock nunca se usa. La seccion de alerta de stock bajo siempre muestra lista vacia.
+- Impacto: Alertas de stock bajo invisibles.
+- Solucion: Conectar fetchLowStock del store al estado local.
+- Prioridad: P2.
+
+#### A-007: CONFIGURACIONES SE DESTRUYEN CON RESET
+- Modulo: Configuracion
+- Descripcion: SettingsPage - la funcion reset setea TODOS los valores a string vacio '' en vez de restaurar valores por defecto.
+- Impacto: Un click accidental destruye toda la configuracion del sistema.
+- Solucion: Restaurar valores por defecto (hardcoded en el frontend o traidos del backend).
+- Prioridad: P1.
+
+#### A-008: DUPLICADO DE RUTAS DE REPORTES
+- Modulo: Rutas
+- Descripcion: GET /reports/sales esta registrado dos veces (SaleController y ReportController). Laravel usa la primera ruta, la segunda es inalcanzable. Mismo problema con GET /reports/products.
+- Impacto: Dos endpoints de reportes no funcionan.
+- Solucion: Eliminar las rutas duplicadas (lineas 155-156).
+- Prioridad: P1.
+
+#### A-009: FALTA maatwebsite/excel PARA EXPORTACIONES
+- Modulo: Reportes
+- Descripcion: FR-035 requiere exportacion Excel. La constitucion lista Laravel Excel pero no esta en composer.json.
+- Impacto: No se pueden exportar reportes en formato Excel.
+- Solucion: Agregar maatwebsite/excel a composer.json e implementar exportacion.
+- Prioridad: P2.
+
+#### A-010: PLAN CONTROLLER BYPASSES SERVICE LAYER
+- Modulo: Academia / Planes
+- Descripcion: PlanController interactua directamente con AcademicPlan::create() y findOrFail() en vez de usar PlanService.
+- Impacto: Logica de negocio potencialmente omitida.
+- Solucion: Refactorizar para usar PlanService.
+- Prioridad: P2.
+
+#### A-011: RUTA DE WHATSAPP INCOMPATIBLE
+- Modulo: Dashboard / WhatsApp
+- Descripcion: Frontend envia { type, phone, params }. Backend espera { type, person_id, template_id }. El frontend nunca envia person_id.
+- Impacto: Funcion de WhatsApp no opera.
+- Solucion: Alinear frontend y backend en el contrato.
+- Prioridad: P1.
+
+#### A-012: CashController VALIDATE INCONSISTENTE
+- Modulo: Caja
+- Descripcion: CashController store validate dice in:morning,afternoon,evening pero la migration define in:morning,afternoon,night.
+- Impacto: Sesion nocturna no se puede abrir via API.
+- Solucion: Cambiar 'evening' por 'night' en la validacion.
+- Prioridad: P1.
+
+### HALLAZGOS MEDIOS
+
+| ID | Modulo | Problema |
+|----|--------|----------|
+| M-001 | Frontend | useState<any>(null) en DashboardPage - sin tipado |
+| M-002 | Frontend | API interceptor swallow errors (403,404,422 solo console.error) |
+| M-003 | Frontend | 401 redirige a /login que no existe como ruta SPA |
+| M-004 | Frontend | Tabla Table.tsx usa key={idx} - problemas de rendering |
+| M-005 | Frontend | Memory leak en PaymentsPage - blob URLs sin revoke |
+| M-006 | Frontend | PosTerminalPage F9 handler con stale closure |
+| M-007 | Frontend | EmployeesPage - password no requerido para crear usuario |
+| M-008 | Backend | No rate limiting en /login - fuerza bruta |
+| M-009 | Backend | Sanctum token expiration = null (nunca expira) |
+| M-010 | Backend | CashSession route model binding sin ownership check |
+| M-011 | Backend | ReportController sin validacion de inputs |
+| M-012 | Backend | Export route {type} no validado - lanza excepcion en vez de 400 |
+| M-013 | Backend | Backup restore sin verificacion de admin |
+| M-014 | Backend | Settings update sin verificacion de admin |
+| M-015 | Backend | StudentAttendanceController dead code |
+| M-016 | Backend | Const. III requiere Repositories - no implementados |
+| M-017 | Backend | academic_plans.type seeder usa 'monthly' pero spec dice 'regular'/'special' |
+| M-018 | Backend | cards.barcode_type inconsistente: spec='ci'/'generated', code='code128' |
+| M-019 | Backend | Contract URLs inconsistentes con rutas reales (whatsapp, mass-checkout, cards) |
+| M-020 | Backend | Backup export/import console commands hardcodean user_id=1 |
+
+### HALLAZGOS BAJOS
+
+| ID | Problema |
+|----|----------|
+| B-001 | DEPLOY.md no menciona extension PHP zip, mysqldump en PATH, ni binario RoadRunner |
+| B-002 | DatabaseSeeder llama DemoSeeder que a su vez llama $this->call([RoleSeeder...]) - seeders base se ejecutan dos veces |
+| B-003 | Currency formatting inconsistente: EmployeeDetailPage usa Intl.NumberFormat('VES'), otras usan 'Bs' |
+| B-004 | Toast standalone duplicado junto al ToastItem del context |
+| B-005 | BackupApi logs() y exportBackup() usan el mismo endpoint GET/POST /backups |
+| B-006 | receipts.payment y receipts.sale Blade views para PDF no verificadas |
+| B-007 | DB::table() en seeders en vez de Eloquent models - inconsistencia de patron |
+| B-008 | Reminders de WhatsApp no seedeados - template_id nullable en demo |
+| B-009 | SessionExpiry usa session('last_activity_at') pero Sanctum stateful no garantiza persistencia |
+
+---
+
+## FASE 5 — RESUMEN POR ENTIDADES
+
+### Estudiantes
+- CRUD funcional: create, read, update, suspend, reactivate
+- Boton "Nuevo Estudiante" no funciona en frontend
+- Sin paginacion en lista
+- StudentService escribe campos no-fillables (birth_date, medical_note, etc.)
+- No se valida CI duplicada a nivel API
+
+### Empleados
+- CRUD + permisos + activar/desactivar
+- Password no requerido al crear usuario
+- Hash duplicado impide login
+- Salary type en seeder inconsistente con spec
+
+### Caja
+- Abrir, cerrar, forzar cierre, movimientos
+- Middleware bloquea todo el sistema si no hay caja abierta
+- CashController validate dice 'evening' pero migration dice 'night'
+- Sin reconciliacion verificada en tests
+
+### Tienda POS
+- ProductService referencia columnas fantasma
+- Descuentos no funcionan realmente
+- Sin validacion de stock contra cantidad solicitada
+- SuppliersPage editar crea duplicado
+
+### Inscripciones
+- EnrollmentService usa columnas incorrectas
+- EnrollmentWizardService references vacancy calculado como columna
+- Sin test de validacion de capacidad, duplicados, o superposicion
+
+### Nomina
+- Generar, aprobar, snapshot
+- No se puede marcar como 'paid' desde frontend
+- Snapshot fields no verificados en tests
+- PayrollService calcula pero no se valida calculo en tests
+
+### Reportes
+- Rutas duplicadas - 2 de 14 rutas son inalcanzables
+- Sin validacion de inputs
+- Sin exportacion Excel (falta maatwebsite/excel)
+- Frontend genera columnas dinamicas sin tipado
+
+---
+
+## FASE 6 — MEJORAS PROPUESTAS
+
+### Funcionalidades Esperadas por un Usuario Profesional
+
+1. Pagina de Perfil de Usuario - API existe pero no hay ProfilePage.tsx
+2. Pagina de Gastos - API existe pero no hay ExpensesPage.tsx
+3. Crear Estudiante desde el POS - para venta rapida a walk-in
+4. Dashboard con filtros de fecha - actualmente muestra todo sin filtro
+5. Notificaciones en tiempo real - stock bajo, pagos vencidos, cumpleanos
+6. Historial de cambios de estado - auditoria de quien hizo que y cuando
+7. Busqueda global - buscar student por CI en cualquier modulo
+8. Impresion directa de tickets - usar WebUSB o fallback PDF
+9. Cierre automatico de sesiones de caja - despues de 12h sin cierre manual
+10. Dashboard con graficas - ventas mensuales, asistencia semanal, rotacion de inventario
+
+### Mejoras de Calidad Profesional
+
+1. Toast de errores del API interceptor - actualmente swallow errors silenciosamente
+2. Loading states consistentes - todas las paginas deben mostrar spinner durante carga
+3. Confirmacion antes de acciones destructivas - no solo confirm() nativo
+4. Form validation consistente - usar patron unificado con mensajes inline
+5. Responsive design - verificar que funciona en tablets (uso en recepcion)
+6. Manejo de errores de red - offline queue para ventas criticas
+7. Audit log centralizado - cada accion registrada con timestamp y usuario
+8. Exportacion de todos los listados - CSV/PDF desde cualquier tabla
+9. Multi-idioma - futuro: espanol/ingles para turistas extranjeros
+10. API versioning - preparar /api/v1/ para evolucion sin breaking changes
+
+---
+
+## FASE 7 — EVALUACION FINAL
+
+### 1. Estado General del Sistema
+
+El sistema tiene una arquitectura bien disenada con separacion clara Academy/Store, una constitucion solida, y especificaciones exhaustivas. Sin embargo, la implementacion tiene defectos criticos que impiden su uso en produccion:
+
+- Las passwords no funcionan para usuarios nuevos (hash duplicado)
+- La autorizacion por roles no esta activa (cualquier usuario hace todo)
+- Los servicios core (inscripciones, pagos, ventas, inventario) referencian columnas incorrectas
+- El middleware de caja bloquea todo el sistema
+
+### 2. Nivel de Madurez: 38/100
+
+| Area | Puntuacion | Justificacion |
+|------|-----------|---------------|
+| Arquitectura y diseno | 85/100 | Excelente separacion, constitucion solida, specs completos |
+| Backend - Modelos y migraciones | 90/100 | 32 migraciones completas, relaciones definidas |
+| Backend - Controllers y rutas | 70/100 | 148 rutas, validacion inconsistente, duplicados |
+| Backend - Servicios | 35/100 | Columnas fantasma en 12+ servicios, logica rota |
+| Backend - Seguridad | 15/100 | Sin autorizacion por roles, hash duplicado, sin rate limiting |
+| Frontend - Componentes UI | 75/100 | UI components buenos, layout funcional |
+| Frontend - Paginas | 50/100 | 4 de 19 sin funcionalidad completa, dead stores, sin paginacion |
+| Frontend - Conexion API | 40/100 | Contratos rotos con backend (columnas, URLs) |
+| Testing | 10/100 | 1 test file, 17 tests, <10% cobertura real |
+| Seeders | 65/100 | Base correcta, falta frozen enrollments, ventas, variantes |
+| Documentacion | 80/100 | Specs, contratos, constitucion exhaustivos |
+
+### 3. Que tan listo esta para produccion?
+
+NO esta listo para produccion. Requiere correccion de los 4 bugs criticos (C-001 a C-004) antes de cualquier despliegue. Sin esas correcciones:
+
+- Los usuarios no pueden loguearse (C-002)
+- No hay separacion de permisos (C-001)
+- Los servicios principales fallan al ejecutarse (C-003)
+- Los usuarios no-admin estan bloqueados del sistema (C-004)
+
+### 4. Riesgos Principales
+
+| Riesgo | Probabilidad | Impacto |
+|--------|-------------|---------|
+| Login fallido para todos usuarios nuevos | 100% | Catastrofico |
+| Acceso no autorizado a datos sensibles | 100% | Catastrofico |
+| Servicios de inscripcion/pago/venta fallan | 100% | Catastrofico |
+| Recepcionista bloqueada del sistema | 100% | Operativo |
+| Datos de seeders inconsistentes con enums | Alta | Operativo |
+| Descuentos fraudulentos sin autorizacion | Alta | Financiero |
+| Perdida de configuracion por reset accidental | Media | Operativo |
+
+### 5. Lista Priorizada de Tareas
+
+**P0 - Inmediatas (antes de cualquier despliegue):**
+1. Eliminar bcrypt() de EmployeeService y ProfileService
+2. Aplicar middleware 'role' a rutas segun permisos
+3. Reescribir servicios con columnas correctas (Enrollment, Payment, Attendance, Product, Sale, Plan, Group, CreditAdjustment, Inventory)
+4. Reestructurar middleware groups (solo caja requiere cash-session.active)
+5. Corregir CashController validate evening -> night
+
+**P1 - Alta prioridad:**
+6. Adjuntar session.expiry al middleware group
+7. Implementar toast de errores en API interceptor
+8. Conectar Policies en controllers (CashPolicy, EmployeePolicy, etc.)
+9. Agregar paginacion a StudentsPage, ProductsPage
+10. Habilitar botones "Nuevo Estudiante" y "Nuevo Producto"
+11. Fix SuppliersPage: crear endpoint suppliersApi.update() y usarlo
+12. Fix InventoryPage: conectar lowStock al store correctamente
+13. Agregar validacion de stock en POS antes de agregar al carrito
+14. Fix WhatsApp endpoint: alinear frontend payload con backend
+15. Eliminar rutas duplicadas de reports
+16. Eliminar dead code (authStore, dashboardStore, attendanceStore, StudentAttendanceController, useDebounce, offlineQueue, DatabaseError)
+
+**P2 - Media prioridad:**
+17. Crear ExpensesPage.tsx y ProfilePage.tsx
+18. Agregar maatwebsite/excel a composer.json
+19. Agregar rate limiting a /login
+20. Fix PlanController -> usar PlanService
+21. Fix enum mismatches (academic_plans.type, cards.barcode_type)
+22. Agregar confirmacion de admin para backup restore y settings update
+23. Corregir seeders: frozen enrollments, ventas de tienda, variantes, sesiones cerradas
+24. Fix duplicate barcode listener
+25. Fix SettingsPage reset -> usar valores por defecto
+
+**P3 - Baja prioridad:**
+26. Crear pagina de perfil de usuario
+27. Agregar graficas al dashboard
+28. Agregar notificaciones en tiempo real
+29. Responsive design para tablets
+30. Multi-idioma
+31. API versioning
+32. Tests completos (minimo 80% cobertura en rutas criticas)
+33. Implementar repository layer (constitucion III)
+
+### 6. Recomendaciones para Llegar a Calidad Profesional
+
+1. Corregir P0 inmediatamente - El sistema no funciona sin esas 5 correcciones
+2. Implementar tests antes de features - Cada bug encontrado debe tener un test que lo prevenga
+3. Alinear servicios con migraciones - Hacer un mapping exhaustivo columna por columna
+4. Activar autorizacion gradualmente - Empezar por rutas de admin, luego caja, luego reportes
+5. Refactorizar frontend - Eliminar dead code, conectar stores, agregar paginacion
+6. Realizar testing E2E - Simular uso real con multiples roles durante una semana
+7. Documentar API - Usar Swagger/OpenAPI para documentar los 148 endpoints
+8. Monitoreo - Agregar logging de errores y metricas de rendimiento antes de produccion
+
+---
+
+**Conclusion:** El sistema tiene una base arquitectonica excelente pero la implementacion tiene defectos criticos que impiden su funcionamiento. Con las correcciones P0 y P1, podria alcanzar un nivel de madurez de ~70/100 y ser funcional para pruebas internas. Para produccion con usuarios reales, se necesitan todas las correcciones hasta P2.
