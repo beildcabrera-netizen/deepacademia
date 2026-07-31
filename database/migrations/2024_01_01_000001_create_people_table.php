@@ -10,18 +10,20 @@ return new class extends Migration
     {
         Schema::create('people', function (Blueprint $table) {
             $table->id();
-            $table->string('ci', 20)->unique()->nullable();
-            $table->string('first_name', 100);
-            $table->string('last_name', 100);
+            $table->string('ci_number', 20)->unique();
+            $table->string('first_name', 50);
+            $table->string('last_name', 50);
+            $table->string('full_name', 100)->virtualAs("CONCAT(first_name, ' ', last_name)");
             $table->string('phone', 20)->nullable();
             $table->string('whatsapp_phone', 20)->nullable();
-            $table->date('birth_date')->nullable();
-            $table->string('emergency_contact', 200)->nullable();
-            $table->enum('gender', ['M', 'F', 'O'])->nullable();
             $table->text('address')->nullable();
-            $table->string('photo_url', 500)->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->date('birth_date')->nullable();
+            $table->string('emergency_contact_name', 100)->nullable();
+            $table->string('emergency_contact_phone', 20)->nullable();
             $table->timestamps();
+
+            $table->index('ci_number');
+            $table->index('phone');
         });
     }
 

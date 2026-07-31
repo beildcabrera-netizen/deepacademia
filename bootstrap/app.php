@@ -11,11 +11,13 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withAliases([
+        'DNS1D' => \App\Facades\DNS1D::class,
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
-            'cash-session.active' => \App\Http\Middleware\CashSessionActive::class,
-            'session.expiry' => \App\Http\Middleware\SessionExpiry::class,
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'cash-session.active' => \App\Http\Middleware\EnsureCashSessionOpen::class,
         ]);
 
         $middleware->statefulApi();

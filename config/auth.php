@@ -18,7 +18,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Shared\Models\User::class,
+            'model' => App\Models\Core\User::class,
         ],
     ],
     'passwords' => [
