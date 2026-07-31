@@ -78,6 +78,7 @@
                                 <a href="{{ route('asistencias.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">✅ Asistencia</a>
                                 <a href="{{ route('congelaciones.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">❄️ Congelaciones</a>
                                 <a href="{{ route('promociones.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🎁 Promociones</a>
+                                <a href="{{ route('academy.gastos.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💸 Gastos</a>
                             </div>
                         </div>
                         <div class="relative group">
@@ -93,6 +94,44 @@
                                 <a href="{{ route('proveedores.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🚚 Proveedores</a>
                                 <a href="{{ route('ordenes.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">📋 Órdenes de Compra</a>
                                 <a href="{{ route('ventas.historial') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🧾 Historial de Ventas</a>
+                                <a href="{{ route('store.gastos.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💸 Gastos</a>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <button class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50 flex items-center gap-1">
+                                💰 Finanzas ▾
+                            </button>
+                            <div class="absolute left-0 mt-0 w-52 bg-white rounded-md shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                                <a href="{{ route('payroll.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💵 Liquidación de Personal</a>
+                                <a href="{{ route('academy.gastos.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💸 Gastos Academia</a>
+                                <a href="{{ route('store.gastos.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💸 Gastos Tienda</a>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <button class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50 flex items-center gap-1">
+                                📈 Reportes ▾
+                            </button>
+                            <div class="absolute left-0 mt-0 w-52 bg-white rounded-md shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                                <a href="{{ route('reports.academy.ingresos') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💰 Ingresos Academia</a>
+                                <a href="{{ route('reports.academy.alumnos') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🎓 Alumnos</a>
+                                <a href="{{ route('reports.academy.asistencia') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">✅ Asistencia</a>
+                                <a href="{{ route('reports.academy.morosos') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">⚠️ Morosos</a>
+                                <a href="{{ route('reports.academy.ocupacion') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">👥 Ocupación de Grupos</a>
+                                <a href="{{ route('reports.academy.payroll') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💵 Nómina</a>
+                                <a href="{{ route('reports.store.ventas') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🛒 Ventas Tienda</a>
+                                <a href="{{ route('reports.store.top-productos') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">🏆 Top Productos</a>
+                                <a href="{{ route('reports.store.stock-bajo') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">📦 Stock Bajo</a>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <button class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50 flex items-center gap-1">
+                                ⚙️ Configuración ▾
+                            </button>
+                            <div class="absolute left-0 mt-0 w-56 bg-white rounded-md shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                                <a href="{{ route('reminders.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💬 Mensajes de Recordatorio</a>
+                                <a href="{{ route('backup.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">💾 Backup y Recuperación</a>
+                                <hr class="my-1">
+                                <a href="{{ route('perfil') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">👤 Mi Perfil</a>
                             </div>
                         </div>
                     </div>

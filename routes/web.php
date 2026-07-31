@@ -8,9 +8,12 @@ use App\Http\Controllers\Core\StudentController;
 use App\Http\Controllers\Core\CardController;
 use App\Http\Controllers\Core\UserController;
 use App\Http\Controllers\Core\AccessController;
+use App\Http\Controllers\Core\BackupController;
 use App\Http\Controllers\Core\CreditAdjustmentController;
 use App\Http\Controllers\Core\CashController;
+use App\Http\Controllers\Core\ReminderMessageController;
 use App\Http\Controllers\Core\StaffAttendanceController;
+use App\Http\Controllers\Core\PayrollController;
 use App\Http\Controllers\Academy\PlanController;
 use App\Http\Controllers\Academy\GroupController;
 use App\Http\Controllers\Academy\EnrollmentController;
@@ -18,12 +21,16 @@ use App\Http\Controllers\Academy\PaymentController;
 use App\Http\Controllers\Academy\AttendanceController;
 use App\Http\Controllers\Academy\FreezeController;
 use App\Http\Controllers\Academy\PromotionController;
+use App\Http\Controllers\Academy\AcademyOperationalExpenseController;
 use App\Http\Controllers\Store\CategoryController;
 use App\Http\Controllers\Store\ProductController;
 use App\Http\Controllers\Store\InventoryController;
 use App\Http\Controllers\Store\SupplierController;
 use App\Http\Controllers\Store\PurchaseOrderController;
 use App\Http\Controllers\Store\SaleController;
+use App\Http\Controllers\Store\StoreOperationalExpenseController;
+use App\Http\Controllers\Reports\AcademyReportController;
+use App\Http\Controllers\Reports\StoreReportController;
 use App\Models\Core\CashSession;
 use App\Models\Store\StoreProduct;
 use App\Models\Store\StoreSale;
@@ -173,5 +180,77 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/ventas/historial', [SaleController::class, 'historial'])->name('ventas.historial');
         Route::get('/ventas/{venta}/ticket', [SaleController::class, 'ticket'])->name('ventas.ticket');
         Route::get('/ventas/{venta}/ticket-pdf', [SaleController::class, 'ticketPdf'])->name('ventas.ticket-pdf');
+    });
+
+    // ============================================
+    // COSTOS OPERATIVOS - ACADEMIA
+    // ============================================
+    Route::prefix('academia/gastos')->name('academy.gastos.')->group(function () {
+        Route::get('/', [AcademyOperationalExpenseController::class, 'index'])->name('index');
+        Route::get('/crear', [AcademyOperationalExpenseController::class, 'create'])->name('create');
+        Route::post('/', [AcademyOperationalExpenseController::class, 'store'])->name('store');
+        Route::get('/{gasto}/editar', [AcademyOperationalExpenseController::class, 'edit'])->name('edit');
+        Route::put('/{gasto}', [AcademyOperationalExpenseController::class, 'update'])->name('update');
+        Route::delete('/{gasto}', [AcademyOperationalExpenseController::class, 'destroy'])->name('destroy');
+    });
+
+    // ============================================
+    // COSTOS OPERATIVOS - TIENDA
+    // ============================================
+    Route::prefix('tienda/gastos')->name('store.gastos.')->group(function () {
+        Route::get('/', [StoreOperationalExpenseController::class, 'index'])->name('index');
+        Route::get('/crear', [StoreOperationalExpenseController::class, 'create'])->name('create');
+        Route::post('/', [StoreOperationalExpenseController::class, 'store'])->name('store');
+        Route::get('/{gasto}/editar', [StoreOperationalExpenseController::class, 'edit'])->name('edit');
+        Route::put('/{gasto}', [StoreOperationalExpenseController::class, 'update'])->name('update');
+        Route::delete('/{gasto}', [StoreOperationalExpenseController::class, 'destroy'])->name('destroy');
+    });
+
+    // ============================================
+    // LIQUIDACIÓN DE PERSONAL (Payroll)
+    // ============================================
+    Route::prefix('payroll')->name('payroll.')->group(function () {
+        Route::get('/', [PayrollController::class, 'index'])->name('index');
+        Route::get('/crear', [PayrollController::class, 'create'])->name('create');
+        Route::post('/', [PayrollController::class, 'store'])->name('store');
+        Route::get('/{registro}', [PayrollController::class, 'show'])->name('show');
+    });
+
+    // ============================================
+    // REPORTES - ACADEMIA
+    // ============================================
+    Route::prefix('reportes/academia')->name('reports.academy.')->group(function () {
+        Route::get('/ingresos', [AcademyReportController::class, 'ingresos'])->name('ingresos');
+        Route::get('/alumnos', [AcademyReportController::class, 'alumnos'])->name('alumnos');
+        Route::get('/asistencia', [AcademyReportController::class, 'asistencia'])->name('asistencia');
+        Route::get('/morosos', [AcademyReportController::class, 'morosos'])->name('morosos');
+        Route::get('/ocupacion', [AcademyReportController::class, 'ocupacionGrupos'])->name('ocupacion');
+        Route::get('/payroll', [AcademyReportController::class, 'payroll'])->name('payroll');
+    });
+
+    // ============================================
+    // REPORTES - TIENDA
+    // ============================================
+    Route::prefix('reportes/tienda')->name('reports.store.')->group(function () {
+        Route::get('/ventas', [StoreReportController::class, 'ventas'])->name('ventas');
+        Route::get('/top-productos', [StoreReportController::class, 'topProductos'])->name('top-productos');
+        Route::get('/stock-bajo', [StoreReportController::class, 'stockBajo'])->name('stock-bajo');
+    });
+
+    // ============================================
+    // CONFIGURACIÓN: RECORDATORIOS (WhatsApp)
+    // ============================================
+    Route::resource('reminders', ReminderMessageController::class)->except(['show']);
+    Route::post('/reminders/preview', [ReminderMessageController::class, 'preview'])->name('reminders.preview');
+    Route::get('/reminders/{reminder}/test', [ReminderMessageController::class, 'test'])->name('reminders.test');
+
+    // ============================================
+    // CONFIGURACIÓN: BACKUP Y RECUPERACIÓN
+    // ============================================
+    Route::prefix('backup')->name('backup.')->group(function () {
+        Route::get('/', [BackupController::class, 'index'])->name('index');
+        Route::get('/export', [BackupController::class, 'export'])->name('export');
+        Route::post('/import', [BackupController::class, 'import'])->name('import');
+        Route::delete('/{filename}', [BackupController::class, 'destroy'])->name('destroy');
     });
 });

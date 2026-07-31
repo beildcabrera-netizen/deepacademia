@@ -279,10 +279,10 @@ class StaffAttendanceService
 
         if ($policyType === 'profesor_hora') {
             $limiteTarde = $bloqueStart->copy()->addMinutes(5);
-            $minutosTarde = max(0, $entrada->diffInMinutes($limiteTarde));
+            $minutosTarde = max(0, $limiteTarde->diffInMinutes($entrada));
             $rawHours -= $minutosTarde / 60;
 
-            $minutosAntes = max(0, $bloqueEnd->diffInMinutes($salida));
+            $minutosAntes = max(0, $salida->diffInMinutes($bloqueEnd));
             $rawHours -= $minutosAntes / 60;
 
             $maxHoras = $horasBloque + (15 / 60);
